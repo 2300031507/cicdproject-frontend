@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext();
-const API_URL = 'http://localhost:8081/api/auth'; // Backend API base URL
+// Using relative path so API requests go through Nginx proxy
+const API_URL = 'http://spring-backend:8081/api/auth';
+
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

@@ -3,10 +3,8 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 const AuthContext = createContext();
 
 // Dynamically set API URL based on environment
-const API_URL =
-  window.location.hostname === 'localhost'
-    ? 'http://localhost:8081/api/auth'       // local development
-    : 'http://spring-backend:8081/api/auth'; // Docker container
+const API_URL = process.env.REACT_APP_API_URL;
+
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

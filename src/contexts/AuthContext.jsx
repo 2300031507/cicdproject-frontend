@@ -1,9 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext();
-// Using relative path so API requests go through Nginx proxy
-const API_URL = 'http://spring-backend:8081/api/auth';
 
+// Dynamically set API URL based on environment
+const API_URL =
+  window.location.hostname === 'localhost'
+    ? 'http://localhost:8081/api/auth'       // local development
+    : 'http://spring-backend:8081/api/auth'; // Docker container
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -19,7 +22,6 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is logged in on app start
     const token = localStorage.getItem('authToken');
     const userData = localStorage.getItem('userData');
     
@@ -34,9 +36,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await fetch(`${API_URL}/login`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
 
@@ -46,14 +46,12 @@ export const AuthProvider = ({ children }) => {
       }
 
       const data = await response.json();
-      
-      // Store JWT token and user data
       localStorage.setItem('authToken', data.token);
       localStorage.setItem('userData', JSON.stringify(data.user));
-      
+
       setUser(data.user);
       setIsAuthenticated(true);
-      
+
       return { success: true, user: data.user };
     } catch (error) {
       console.error('Login error:', error);
@@ -61,20 +59,15 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Check if email is available before attempting signup
   const checkEmailAvailability = async (email) => {
     try {
-      const response = await fetch(`${API_URL}/check-email?email=${encodeURIComponent(email)}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to check email availability');
-      }
-      
+      const response = await fetch(
+        `${API_URL}/check-email?email=${encodeURIComponent(email)}`,
+        { method: 'GET', headers: { 'Content-Type': 'application/json' } }
+      );
+
+      if (!response.ok) throw new Error('Failed to check email availability');
+
       return await response.json();
     } catch (error) {
       console.error('Email check error:', error);
@@ -84,19 +77,15 @@ export const AuthProvider = ({ children }) => {
 
   const signup = async (name, email, password) => {
     try {
-      // First check if email exists
       const emailCheck = await checkEmailAvailability(email);
-      
+
       if (emailCheck.exists) {
         return { success: false, error: emailCheck.message, status: 'email_exists' };
       }
-      
-      // Email is available - proceed with signup
+
       const response = await fetch(`${API_URL}/register`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password }),
       });
 
@@ -106,14 +95,12 @@ export const AuthProvider = ({ children }) => {
       }
 
       const data = await response.json();
-      
-      // Store JWT token and user data
       localStorage.setItem('authToken', data.token);
       localStorage.setItem('userData', JSON.stringify(data.user));
-      
+
       setUser(data.user);
       setIsAuthenticated(true);
-      
+
       return { success: true, user: data.user, status: 'user_created' };
     } catch (error) {
       console.error('Signup error:', error);
@@ -126,9 +113,7 @@ export const AuthProvider = ({ children }) => {
       const token = localStorage.getItem('authToken');
       await fetch(`${API_URL}/logout`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+        headers: { 'Authorization': `Bearer ${token}` },
       });
     } catch (error) {
       console.error('Logout error:', error);
@@ -145,17 +130,12 @@ export const AuthProvider = ({ children }) => {
       const token = localStorage.getItem('authToken');
       const response = await fetch(`${API_URL}/me`, {
         method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+        headers: { 'Authorization': `Bearer ${token}` },
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch current user');
-      }
+      if (!response.ok) throw new Error('Failed to fetch current user');
 
-      const data = await response.json();
-      return data;
+      return await response.json();
     } catch (error) {
       console.error('Get user error:', error);
       return null;
@@ -170,12 +150,8 @@ export const AuthProvider = ({ children }) => {
     signup,
     logout,
     getCurrentUser,
-    API_URL
+    API_URL,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
